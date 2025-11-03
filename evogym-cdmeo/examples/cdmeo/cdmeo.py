@@ -61,7 +61,6 @@ def matrix_to_array(s):
     return np.array(tmp_s)
 
 
-### 根据现有种群获取训练数据
 ## construct training dataset from a population
 def get_training_data(pop, pop_fits, batch_size):
     sorted_indx = np.argsort(100 - np.array(pop_fits))
@@ -83,14 +82,11 @@ def get_training_data(pop, pop_fits, batch_size):
     y = l0_y + l1_y
     structure_tensor = dp.struture_to_traing_data(x)
     label_tensor = torch.Tensor(np.array(y))
-    # 创建TensorDataset来存储数据和标签
     dataset = TensorDataset(structure_tensor, label_tensor)
-    # 使用DataLoader对数据进行批处理和加载
     data_loader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
     return data_loader
 
 
-## 统计一个结构中各种结构出现的频率
 ## get the frequency of various voxels in a structure
 def get_prop(s):
     prop = np.zeros(5)
@@ -101,6 +97,7 @@ def get_prop(s):
         prop[i] = p
     return prop
 
+## adjust the voxel distribution of sample
 def distribution_learning(archive, sample):
     rep_num = 0
     new_ind = np.array([])
@@ -223,7 +220,6 @@ def detect_instability(loss_history,
     rebound_pct = rebound_amount / rebound_base
     recent_rebound = (rebound_idx >= n - recent_n)
 
-    # 规则综合
     rule_spike = recent_spike
     rule_flip_vol = (flip_ratio > flip_ratio_thresh) and (vol_ratio > vol_ratio_thresh)
     rule_rebound = recent_rebound and (rebound_pct > rebound_pct_thresh)
@@ -248,7 +244,7 @@ def set_seed(seed):
 
 
 
-## 训练多个
+## traing classifers
 def training(traing_data, ddpm, step_thresh, path=None, gen=None):
     model = None
     is_bad = True
@@ -285,7 +281,7 @@ def training(traing_data, ddpm, step_thresh, path=None, gen=None):
     return model
 
 
-
+## the main part of cdmeo algorithm
 def run_cdmeo(experiment_name, shape, max_evaluations, train_iters, num_cores, env_name, dm_name, n_step, dm_cfg, rep_no):
 
     root_dir = os.getcwd()
@@ -293,12 +289,10 @@ def run_cdmeo(experiment_name, shape, max_evaluations, train_iters, num_cores, e
 
 
     tc = TerminationCondition(train_iters)
-    ## 迭代次数
     gen = 0
     pop_size = 20
-    ## 优化中所有个体的哈希表
     population_hashes = {}
-    # 梯度的影响因子
+    # 梯度影响因子
     gradient_scale = 1.0
 
     # 创建文件夹
@@ -353,8 +347,6 @@ def run_cdmeo(experiment_name, shape, max_evaluations, train_iters, num_cores, e
     ddpm = DDPM(n_steps)
     net.load_state_dict(torch.load(model_path))
 
-    dm_samples = []
-
     while num_evaluations < max_evaluations:
         dm_structure = []
         if gen >= 1:
@@ -370,8 +362,6 @@ def run_cdmeo(experiment_name, shape, max_evaluations, train_iters, num_cores, e
                         dm_structure.append(ts)
                         if len(dm_structure) >= pop_size/2:
                             break
-            dm_samples.append([gen, len(dm_structure)])
-            print('DM Size:', str( len(dm_structure)))
             var_off_structure = variation(parent, parent_fits, pop_size/2, population_hashes)
             off_structure = var_off_structure + dm_structure
         else:
@@ -390,33 +380,26 @@ def run_cdmeo(experiment_name, shape, max_evaluations, train_iters, num_cores, e
         rewards = group.reward
         off_fits = get_output(rewards)
 
-        # 环境选择
+
         combined_off = parent+off_structure
         combined_fits = np.append(parent_fits, off_fits)
-        ## 训练分类器
+        ## train a new classifer based on the current parent and offspring populations
         traing_data = get_training_data(combined_off, combined_fits, 8)
         classifer = training(traing_data, ddpm, step_thresh, path=home_path, gen=gen+1)
 
 
-        ## 环境选择
+        ## environmental selectiob
         parent, parent_fits = maintain_pop(combined_off, combined_fits, pop_size)
 
-        # 更新参数
+        ## update
         archive = update_archive(parent, parent_fits)
         gen = gen + 1
         num_evaluations = num_evaluations + off_size
 
 
-        ## 写入所有真实评估的个体的适应度值，随时保存结果
+        ## write the optimization results to a csv file
         optima_path = os.path.join(home_path, 'generations.csv')
         with open(optima_path, 'a+', encoding='utf-8') as fp:
             writer = csv.writer(fp)
             for pfi in range(off_size):
                 writer.writerow([pfi, off_fits[pfi]])
-
-
-        ## 写入每一代中DM生成的个体数量
-        optima_path = os.path.join(home_path, 'samples.csv')
-        with open(optima_path, 'a+', encoding='utf-8') as fp:
-            writer = csv.writer(fp)
-            writer.writerow([gen, len(dm_structure)])
