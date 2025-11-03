@@ -35,7 +35,7 @@ if __name__ == "__main__":
         else:
             max_evaluations = 200
 
-        for t in range(1, 4):
+        for t in range(1, 6):
 
             random.seed(t)
             np.random.seed(t)
