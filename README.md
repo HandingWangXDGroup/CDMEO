@@ -7,16 +7,19 @@ S. Liu, J. Yan, H. Wang and Y. Jin, "**Morphology Evolution for Embodied Robot D
 ### Installation
 To ensure reproducibility, please make sure evogym==1.0.0 is installed.
 Unfortunately, the official EvoGym website now only provides installation instructions for version 2.0.0.
-If you need to install version 1.0.0, you can download the source code from
-https://gitee.com/zhaojiliang0521/evogym.git,
+If you need to install version 1.0.0, you can download the source code by
+```
+git clone https://github.com/ShuleiLiu/evogym-1.0.git
+```
 or contact the EvoGym development team for further assistance.
 
 ----
 ### Running the Code
 
 After successfully installing **evogym==1.0.0**, go to the `evogym-cdmeo/examples` directory and execute:
-
+```
 python run_cdmeo.py
+```
 
 ----
 ### Reference
