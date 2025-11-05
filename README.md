@@ -9,7 +9,7 @@ To ensure reproducibility, please make sure evogym==1.0.0 is installed.
 Unfortunately, the official EvoGym website now only provides installation instructions for version 2.0.0.
 If you need to install version 1.0.0, you can download the source code by
 ```
-git clone https://github.com/ShuleiLiu/evogym-1.0.git
+git clone --recurse-submodules https://github.com/ShuleiLiu/evogym-1.0.git
 ```
 or contact the EvoGym development team for further assistance.
 
